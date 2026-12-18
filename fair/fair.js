@@ -1492,7 +1492,11 @@
     if (t.id === 'stayBtn') { $('#exitDlg').close(); if (me) $('#goHome').click(); return; }
     if (t.id === 'leaveBtn') {
       leaving = true; $('#exitDlg').close(); started = false;
-      document.body.innerHTML = '<div class="bye"><div class="card"><div class="big">🎪</div><h2>謝謝光臨期末遊戲園遊會！</h2><p>你已經離開園遊會，可以關閉這個分頁了。</p><button class="btn primary" onclick="location.reload()">回到園遊會</button></div></div>';
+      // 離開＝登出：教室電腦共用，下一位同學才不會用到上一位的身分
+      if (token) api('logout', { token: token }).catch(function () {});
+      logoutLocal();
+      try { if (window.google && google.accounts && google.accounts.id) google.accounts.id.disableAutoSelect(); } catch (e3) {}
+      document.body.innerHTML = '<div class="bye"><div class="card"><div class="big">🎪</div><h2>謝謝光臨期末遊戲園遊會！</h2><p>你已經登出並離開園遊會。下一位同學按下面的按鈕，用自己的帳號登入。</p><button class="btn primary" onclick="location.reload()">回到園遊會（重新登入）</button></div></div>';
       return;
     }
   });
