@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>運算思維 期末遊戲園遊會</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fair.css">
+</head>
+<body>
+<canvas id="world" aria-label="府城校區園遊會地圖"></canvas>
+
+<!-- 頂部資訊 -->
+<div class="hud top" id="hud" hidden>
+  <button class="who" id="whoBtn" title="換角色"><canvas id="faceCv" width="72" height="72"></canvas><span><b id="whoName"></b><small id="whoCls"></small></span></button>
+  <div class="zone-now" id="zoneNow"></div>
+  <div class="stats">
+    <span class="pill" id="playedPill"></span>
+    <span class="pill votes" id="votesPill"></span>
+  </div>
+  <div class="tools">
+    <a class="tbtn" id="listBtn" href="../?list=1" hidden>📋<span>清單模式</span></a>
+    <button class="tbtn fx" id="fxBtn" aria-pressed="true" title="灑花和氣球開關">🎉<span>灑花：開</span></button>
+    <button class="tbtn exit" id="exitBtn">🚪<span>離開</span></button>
+  </div>
+</div>
+
+<div class="banner" id="banner" role="status" aria-live="polite"></div>
+<button class="prompt" id="prompt" hidden></button>
+
+<div class="minimap" id="miniWrap" hidden>
+  <canvas id="mini" width="240" height="184" aria-label="小地圖，點一下就走過去"></canvas>
+  <button class="mini-home" id="goHome">🎪 到我的攤位區</button>
+</div>
+<div class="zoom" id="zoomBox" hidden>
+  <button id="zoomIn" aria-label="放大">＋</button>
+  <button id="zoomOut" aria-label="縮小">－</button>
+  <button id="camHome" aria-label="畫面回到我的角色" title="畫面回到我的角色">🎯</button>
+</div>
+<div class="help" id="help" hidden></div>
+
+<!-- 進場 -->
+<div class="welcome" id="welcome">
+  <div class="wcard">
+    <p class="kicker">國立臺南大學 府城校區</p>
+    <h1>運算思維<br><span>期末遊戲園遊會</span></h1>
+    <p class="lead">四個班、55 個攤位，每攤都是同學做的遊戲。<br>逛自己班的攤位、試玩，再把 3 票投給最喜歡的作品！</p>
+    <ul class="zlist">
+      <li><i style="background:#f08a24"></i>MON12｜彩風廣場</li>
+      <li><i style="background:#7b5cd6"></i>MON34｜活力轉角・學生活動中心</li>
+      <li><i style="background:#e0457b"></i>TUE12｜運動場（左半）</li>
+      <li><i style="background:#1f9fc4"></i>TUE34｜運動場（右半）</li>
+    </ul>
+    <div id="loginBox"></div>
+    <div class="err" id="loginErr"></div>
+    <button class="linkish" id="guestBtn">先不登入，隨便逛逛（只能參觀）</button>
+  </div>
+</div>
+
+<dialog id="avatarDlg" aria-label="選擇角色">
+  <div class="sheet">
+    <h2>選一個角色進場</h2>
+    <p class="note">之後點左上角的頭像可以再換。</p>
+    <div class="avatars">
+      <button class="av" data-av="boy"><canvas width="160" height="200" data-preview="boy"></canvas><b>男生</b></button>
+      <button class="av" data-av="girl"><canvas width="160" height="200" data-preview="girl"></canvas><b>女生</b></button>
+    </div>
+  </div>
+</dialog>
+
+<dialog id="stallDlg" aria-label="攤位"></dialog>
+<dialog id="exitDlg" aria-label="離開園遊會"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="../config.js"></script>
+<script src="fair.js"></script>
+</body>
+</html>

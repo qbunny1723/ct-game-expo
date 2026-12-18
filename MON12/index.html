@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-class="MON12" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* 學生一律進園遊會；老師加 ?list=1 才看清單頁 */(function(){try{if(/[?&]list=1/.test(location.search))sessionStorage.setItem('list_ok','1');if(!sessionStorage.getItem('list_ok'))location.replace('../fair/');}catch(e){}})();</script>
+<title>MON12 期末遊戲展</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;800&family=Noto+Sans+TC:wght@400;600;800&family=Oxanium:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../app.css">
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <a class="brand" href="../" aria-label="期末遊戲展首頁"><b>期末遊戲展</b><span id="classLabel">MON12</span></a>
+  <span class="spacer"></span>
+  <a class="fair-link" href="../fair/" style="margin-right:10px;padding:6px 14px;border-radius:999px;background:#e8513a;color:#fff;font-weight:800;font-size:14px;text-decoration:none;white-space:nowrap">🎪 園遊會</a>
+  <div class="me" id="me"></div>
+</div></div>
+<main class="class-main">
+  <section class="hero class-hero" aria-labelledby="heroTitle">
+    <picture class="hero-scene" data-theme-name="晨光電路實驗室">
+      <source media="(max-width: 640px)" srcset="../img/heroes/MON12-scene-mobile.webp">
+      <img class="hero-art" src="../img/heroes/MON12-scene-wide.webp" alt="" fetchpriority="high">
+    </picture>
+    <div class="hero-copy">
+      <p class="hero-schedule">週一 1-2 節<span class="hero-theme"> <span aria-hidden="true">·</span> 晨光電路實驗室</span></p>
+      <h1 id="heroTitle"><span>MON12</span> 期末遊戲展</h1>
+      <p class="hero-count">14 組作品</p>
+    </div>
+  </section>
+  <div class="wrap exhibition">
+  <div class="browsing-controls">
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" data-view="works" aria-selected="true">全部作品</button>
+    <button class="tab" role="tab" data-view="board" aria-selected="false">即時排行榜</button>
+  </div>
+  <div class="toolbar" id="toolbar">
+    <input type="search" id="search" placeholder="搜尋作品" aria-label="搜尋組別、遊戲或組員">
+    <select id="sort" aria-label="排序">
+      <option value="id">依組別</option>
+      <option value="votes">依票數</option>
+      <option value="rating">依評分</option>
+      <option value="mine">我投的優先</option>
+    </select>
+  </div>
+  </div>
+  <details class="exhibition-rules">
+    <summary>投票與評分規則</summary>
+    <div class="rules" id="rules"></div>
+  </details>
+  <div class="voting-status" id="votingStatus" role="status"></div>
+  <div id="main"><div class="loading">載入中…</div></div>
+  </div>
+</main>
+<footer class="site"><div class="wrap">運算思維課程期末展｜圖片取自各組遊戲畫面與期中報告</div></footer>
+<dialog id="detail" aria-label="作品詳細"></dialog>
+<dialog id="login" aria-label="登入"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>window.CLASS_CODE = "MON12"; window.SITE_BASE = "../";</script>
+<script src="../config.js"></script>
+<script src="../app.js"></script>
+</body>
+</html>

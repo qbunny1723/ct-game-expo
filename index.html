@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* 學生一律進園遊會；老師加 ?list=1 才看清單頁 */(function(){try{if(/[?&]list=1/.test(location.search))sessionStorage.setItem('list_ok','1');if(!sessionStorage.getItem('list_ok'))location.replace('fair/');}catch(e){}})();</script>
+<title>運算思維 期末遊戲展</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;800&family=Noto+Sans+TC:wght@400;600;800&family=Oxanium:wght@800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="home">
+<header class="home-top">
+  <div class="wrap">
+    <span class="home-brand"><span class="home-mark" aria-hidden="true"></span>運算思維</span>
+    <a href="#class-entries">選擇班級 <span aria-hidden="true">↓</span></a>
+  </div>
+</header>
+<main class="wrap home-main">
+  <div class="home-intro">
+    <h1>期末遊戲展</h1>
+    <div class="home-guide">
+      <p><strong>4 個班級 · 55 組作品</strong></p>
+      <p>選擇班級，試玩同學改編的桌遊，也可以登入投票。</p>
+      <p><a class="fair-link" href="fair/" style="display:inline-block;margin-top:6px;padding:10px 20px;border-radius:999px;background:#e8513a;color:#fff;font-weight:800;text-decoration:none">🎪 逛期末遊戲園遊會（校園地圖版）</a></p>
+    </div>
+  </div>
+  <nav id="class-entries" aria-label="班級展場">
+    <ul class="home-grid" role="list">
+      <li>
+        <a class="home-card" data-room="MON12" href="MON12/">
+          <img src="img/heroes/MON12-scene-wide.webp" alt="" width="1920" height="640">
+          <div class="home-card-title">
+            <span>週一 1-2 節</span>
+            <h2>MON12</h2>
+            <p>晨光電路實驗室</p>
+          </div>
+          <div class="home-card-meta">
+            <span>14 組作品</span>
+            <span class="home-card-link" aria-hidden="true">進入展場 <span>→</span></span>
+          </div>
+        </a>
+      </li>
+      <li>
+        <a class="home-card" data-room="MON34" href="MON34/">
+          <img src="img/heroes/MON34-scene-wide.webp" alt="" width="1920" height="640">
+          <div class="home-card-title">
+            <span>週一 3-4 節</span>
+            <h2>MON34</h2>
+            <p>星際指揮站</p>
+          </div>
+          <div class="home-card-meta">
+            <span>15 組作品</span>
+            <span class="home-card-link" aria-hidden="true">進入展場 <span>→</span></span>
+          </div>
+        </a>
+      </li>
+      <li>
+        <a class="home-card" data-room="TUE12" href="TUE12/">
+          <img src="img/heroes/TUE12-scene-wide.webp" alt="" width="1920" height="640">
+          <div class="home-card-title">
+            <span>週二 1-2 節</span>
+            <h2>TUE12</h2>
+            <p>像素電玩街</p>
+          </div>
+          <div class="home-card-meta">
+            <span>13 組作品</span>
+            <span class="home-card-link" aria-hidden="true">進入展場 <span>→</span></span>
+          </div>
+        </a>
+      </li>
+      <li>
+        <a class="home-card" data-room="TUE34" href="TUE34/">
+          <img src="img/heroes/TUE34-scene-wide.webp" alt="" width="1920" height="640">
+          <div class="home-card-title">
+            <span>週二 3-4 節</span>
+            <h2>TUE34</h2>
+            <p>深海探索基地</p>
+          </div>
+          <div class="home-card-meta">
+            <span>13 組作品</span>
+            <span class="home-card-link" aria-hidden="true">進入展場 <span>→</span></span>
+          </div>
+        </a>
+      </li>
+    </ul>
+  </nav>
+</main>
+<footer class="home-footer"><div class="wrap">運算思維課程期末展</div></footer>
+</body>
+</html>
