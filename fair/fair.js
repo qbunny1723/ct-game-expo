@@ -125,7 +125,8 @@
   function absorbMe(m) {
     if (!m) return;
     me = Object.assign(me || {}, { sid: m.sid, name: m.name, cls: m.cls, group: m.group, role: m.role || 'student' });
-    if (m.avatar) { avatar = m.avatar; store('fair_avatar', avatar); }
+    // 後端存的是新角色（b01–g10）才用；舊的 boy／girl 不算，會請同學重選
+    if (AV_ALL.indexOf(m.avatar) >= 0) { avatar = m.avatar; store('fair_avatar', avatar); }
     (m.played || []).forEach(function (k) { playedSet[k] = true; });
     if (m.reviewed) { reviewedSet = {}; m.reviewed.forEach(function (k) { reviewedSet[k] = true; }); }
   }
@@ -136,7 +137,7 @@
     return playedSet[s.key] && me.cls === s.cls && !isOwnStall(s) ? 'todo' : '';
   }
   function reviewable(s) { return !!(me && !isStaff() && me.cls === s.cls && !isOwnStall(s)); }
-  function logoutLocal() { token = ''; store(TOKEN_KEY, ''); me = null; st = null; }
+  function logoutLocal() { token = ''; store(TOKEN_KEY, ''); store('fair_avatar', ''); me = null; st = null; }
 
   /* ================= 攤位配置 ================= */
   function layoutStalls() {
@@ -616,15 +617,22 @@
 
   /* ----- 角色 ----- */
   // Codex 畫的角色圖：4 格依序為 正面、朝左、朝右、背面
+  // 主角 20 個（b01–b10 男生、g01–g10 女生）；路人用這 20 個＋n01–n42 專屬角色
+  function ids(p, n) { var a = []; for (var i = 1; i <= n; i++) a.push(p + (i < 10 ? '0' : '') + i); return a; }
+  var AV_BOYS = ids('b', 10), AV_GIRLS = ids('g', 10), AV_ALL = AV_BOYS.concat(AV_GIRLS);
+  var NPC_KINDS = AV_ALL.concat(ids('n', 42));
   var SPR = {};
-  ['boy', 'girl'].forEach(function (k) {
+  function spr(k) {
+    if (SPR[k]) return SPR[k];
     var im = new Image();
-    im.onload = function () { im.ready = true; if (started) drawFace(); };
-    im.src = BASE + 'img/fair/char_' + k + '.png';
-    SPR[k] = im;
-  });
+    im.onload = function () { im.ready = true; if (started && k === avatar) drawFace(); };
+    im.src = BASE + 'img/fair/chars/' + k + '.png';
+    return (SPR[k] = im);
+  }
+  function normAvatar(a) { return AV_ALL.indexOf(a) >= 0 ? a : a === 'girl' ? 'g01' : 'b01'; }
+  avatar = normAvatar(avatar);
   function drawSprite(c, x, y, kind, dir, phase, moving, scale) {
-    var im = SPR[kind];
+    var im = spr(kind);
     if (!im || !im.ready) return false;
     var i = { down: 0, left: 1, right: 2, up: 3 }[dir] || 0;
     var cw = im.width / 4, ch = im.height, Hh = 84 * (scale || 1), Ww = cw / ch * Hh;
@@ -640,7 +648,7 @@
     if (drawSprite(c, x, y, kind, dir, phase, moving, scale)) return;
     c.save(); c.translate(x, y); c.scale(scale || 1, scale || 1);
     var bob = moving ? Math.abs(Math.sin(phase)) * -3 : 0, sw = moving ? Math.sin(phase) * 5 : 0;
-    var girl = kind === 'girl';
+    var girl = String(kind).charAt(0) === 'g';
     c.fillStyle = 'rgba(0,0,0,.22)'; c.beginPath(); c.ellipse(0, 0, 15, 5, 0, 0, Math.PI * 2); c.fill();
     // 腿
     c.fillStyle = girl ? '#f3cfae' : '#2d3e6b';
@@ -729,6 +737,7 @@
           girl: girl, skin: pickOf(NPC_SKIN), hair: pickOf(NPC_HAIR), shirt: pickOf(NPC_SHIRT), bottom: pickOf(NPC_BOTTOM),
           cap: !girl && Math.random() < 0.3 ? pickOf(NPC_BAL) : '', tail: girl && Math.random() < 0.5,
           acc: r < 0.22 ? 'balloon' : r < 0.32 ? 'flag' : r < 0.4 ? 'candy' : '', accC: pickOf(NPC_BAL),
+          kind: pickOf(NPC_KINDS), sscale: 0.78 + Math.random() * 0.16,
           scale: 0.72 + Math.random() * 0.14
         }
       });
@@ -780,59 +789,31 @@
   }
   function drawNpc(n, t) {
     var L = n.look, c = ctx, dir = n.dir;
-    c.save(); c.translate(n.x, n.y); c.scale(L.scale, L.scale);
-    var bob = n.moving ? -Math.abs(Math.sin(n.phase)) * 3 : 0, sw = n.moving ? Math.sin(n.phase) * 5 : 0;
-    c.fillStyle = 'rgba(0,0,0,.2)'; c.beginPath(); c.ellipse(0, 0, 14, 5, 0, 0, Math.PI * 2); c.fill();
-    // 腿＋鞋
-    c.fillStyle = L.girl ? L.skin : L.bottom;
-    c.fillRect(-8, -16 + bob, 6, 14 + sw * 0.4); c.fillRect(2, -16 + bob, 6, 14 - sw * 0.4);
-    c.fillStyle = '#3a2a22'; c.fillRect(-9, -3 + bob + sw * 0.4, 8, 4); c.fillRect(1, -3 + bob - sw * 0.4, 8, 4);
-    c.translate(0, bob);
-    // 身體
-    c.fillStyle = L.shirt; rrC(c, -11, -38, 22, L.girl ? 16 : 24, 6); c.fill();
-    if (L.shirt === '#ffffff') { c.strokeStyle = 'rgba(0,0,0,.15)'; c.lineWidth = 1.5; c.stroke(); }
-    if (L.girl) { c.fillStyle = L.bottom; c.beginPath(); c.moveTo(-13, -15); c.lineTo(13, -15); c.lineTo(9, -25); c.lineTo(-9, -25); c.closePath(); c.fill(); }
-    // 手
-    c.fillStyle = L.shirt;
-    c.fillRect(-15, -36 - sw * 0.3, 5, 13); c.fillRect(10, -36 + sw * 0.3, 5, 13);
-    c.fillStyle = L.skin; c.fillRect(-15, -24 - sw * 0.3, 5, 4); c.fillRect(10, -24 + sw * 0.3, 5, 4);
-    // 手上的東西（氣球／小旗子／棉花糖）
-    var hy = -22 + sw * 0.3;
-    if (L.acc === 'balloon') {
-      var bx = 20 + Math.sin(t / 700 + n.phase) * 3, by = -100;
-      c.strokeStyle = 'rgba(80,80,80,.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(12, hy); c.quadraticCurveTo(18, -60, bx, by + 12); c.stroke();
-      c.fillStyle = L.accC; c.beginPath(); c.ellipse(bx, by, 10, 12, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(bx - 3, by - 4, 3, 4, -0.5, 0, Math.PI * 2); c.fill();
-    } else if (L.acc === 'flag') {
-      c.strokeStyle = '#8a6a3a'; c.lineWidth = 2; c.beginPath(); c.moveTo(12, hy + 2); c.lineTo(12, hy - 34); c.stroke();
-      var wv = Math.sin(t / 220 + n.phase) * 2;
-      c.fillStyle = L.accC; c.beginPath(); c.moveTo(13, hy - 34); c.lineTo(33, hy - 28 + wv); c.lineTo(13, hy - 20); c.closePath(); c.fill();
-      c.fillStyle = '#fff'; c.font = '900 7px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('128', 20, hy - 27 + wv * 0.5);
-    } else if (L.acc === 'candy') {
-      c.strokeStyle = '#e9e1d0'; c.lineWidth = 2; c.beginPath(); c.moveTo(12, hy + 2); c.lineTo(12, hy - 14); c.stroke();
-      c.fillStyle = '#ffb3d1'; c.beginPath(); c.arc(9, hy - 19, 6, 0, Math.PI * 2); c.arc(15, hy - 20, 6, 0, Math.PI * 2); c.arc(12, hy - 25, 6, 0, Math.PI * 2); c.fill();
+    if (spr(L.kind).ready) {  // 圖還沒載好就先不畫
+      drawSprite(c, n.x, n.y, L.kind, dir, n.phase, n.moving, L.sscale);
+      if (L.acc === 'balloon' || L.acc === 'flag') {
+        // 手上拿的氣球／128 小旗子（拿在身體外側）
+        var sd = dir === 'left' ? -1 : 1, sb = n.moving ? -Math.abs(Math.sin(n.phase)) * 4 : 0, sy = -30 + sb;
+        c.save(); c.translate(n.x, n.y); c.scale(L.sscale, L.sscale);
+        if (L.acc === 'balloon') {
+          var sx = sd * (24 + Math.sin(t / 700 + n.phase) * 3), syb = -112;
+          c.strokeStyle = 'rgba(80,80,80,.6)'; c.lineWidth = 1; c.beginPath(); c.moveTo(sd * 16, sy); c.quadraticCurveTo(sd * 22, -70, sx, syb + 12); c.stroke();
+          c.fillStyle = L.accC; c.beginPath(); c.ellipse(sx, syb, 10, 12, 0, 0, Math.PI * 2); c.fill();
+          c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(sx - 3, syb - 4, 3, 4, -0.5, 0, Math.PI * 2); c.fill();
+        } else {
+          var fx = sd * 17, fw = Math.sin(t / 220 + n.phase) * 2;
+          c.strokeStyle = '#8a6a3a'; c.lineWidth = 2; c.beginPath(); c.moveTo(fx, sy + 2); c.lineTo(fx, sy - 40); c.stroke();
+          c.fillStyle = L.accC; c.beginPath(); c.moveTo(fx, sy - 40); c.lineTo(fx + sd * 20, sy - 34 + fw); c.lineTo(fx, sy - 26); c.closePath(); c.fill();
+          c.fillStyle = '#fff'; c.font = '900 7px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('128', fx + sd * 7, sy - 33 + fw * 0.5);
+        }
+        c.restore();
+      }
+      npcSay(n, 92 * L.sscale);
     }
-    // 頭
-    var hx = dir === 'left' ? -2 : dir === 'right' ? 2 : 0;
-    if (L.girl && dir !== 'down') { c.fillStyle = L.hair; rrC(c, -14 + hx, -60, 28, 28, 10); c.fill(); }
-    c.fillStyle = L.skin; c.beginPath(); c.arc(hx, -52, 14, 0, Math.PI * 2); c.fill();
-    c.fillStyle = L.hair;
-    if (dir === 'up') { c.beginPath(); c.arc(hx, -53, 14.5, 0, Math.PI * 2); c.fill(); }
-    else {
-      c.beginPath(); c.arc(hx, -55, 14.5, Math.PI, 0); c.fill();
-      c.fillRect(-14 + hx, -56, 28, 5);
-      if (L.girl && !L.tail) { c.fillRect(-15 + hx, -56, 6, 20); c.fillRect(9 + hx, -56, 6, 20); }
-      var ex = dir === 'left' ? -4 : dir === 'right' ? 4 : 0;
-      c.fillStyle = '#2b1d16';
-      if (dir === 'down') { c.fillRect(hx - 6, -50, 3, 4); c.fillRect(hx + 3, -50, 3, 4); }
-      else c.fillRect(hx + ex + (dir === 'left' ? -3 : 1), -50, 3, 4);
-      c.fillStyle = 'rgba(255,120,120,.4)'; c.beginPath(); c.arc(hx - 8 + ex * 0.5, -45, 2.5, 0, Math.PI * 2); c.arc(hx + 8 + ex * 0.5, -45, 2.5, 0, Math.PI * 2); c.fill();
-    }
-    if (L.tail) { c.fillStyle = L.hair; c.beginPath(); c.ellipse(hx + (dir === 'left' ? 13 : dir === 'right' ? -13 : 0), dir === 'down' ? -68 : -54, 6, 10, 0, 0, Math.PI * 2); c.fill(); }
-    if (L.cap) { c.fillStyle = L.cap; c.beginPath(); c.arc(hx, -59, 14.5, Math.PI, 0); c.fill(); c.fillRect(hx + (dir === 'left' ? -20 : dir === 'right' ? 0 : -10), -60, 20, 4); }
-    c.restore();
+  }
+  function npcSay(n, h) {
     if (n.sayT > 0) {
-      var ty = n.y - 70 * L.scale - 34;
+      var ty = n.y - h - 34;
       ctx.font = '800 13px "Noto Sans TC", sans-serif';
       var tw = ctx.measureText(n.say).width + 16;
       ctx.globalAlpha = Math.min(1, n.sayT * 2);
@@ -1036,7 +1017,7 @@
   function drawFace() {
     var c = $('#faceCv').getContext('2d');
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 72, 72);
-    var im = SPR[avatar];
+    var im = spr(avatar);
     if (im && im.ready) { var cw = im.width / 4; c.drawImage(im, cw * 0.12, 0, cw * 0.76, cw * 0.76, 0, 2, 72, 72); return; }
     drawChar(c, 36, 118, avatar, 'down', 0, false, 1.5);
   }
@@ -1340,7 +1321,7 @@
     absorbMe(m);
     $('#welcome').hidden = true;
     toast(me.role === 'all' ? '嗨，' + m.name + '！全區攤位都可以試玩' : '嗨，' + m.name + '！你的攤位區在 ' + ZINFO[m.cls].place);
-    if (!m.avatar) openAvatar(true); else start();
+    if (AV_ALL.indexOf(m.avatar) < 0 && !load('fair_avatar')) openAvatar(true); else start();
     refresh();
   }
   function enterGuest() {
@@ -1374,10 +1355,20 @@
   function openAvatar(first) {
     var d = $('#avatarDlg');
     d.dataset.first = first ? '1' : '';
+    [['#avBoys', AV_BOYS], ['#avGirls', AV_GIRLS]].forEach(function (row) {
+      var box = $(row[0]);
+      if (!box.children.length) box.innerHTML = row[1].map(function (k) {
+        return '<button class="av" data-av="' + k + '" aria-label="角色 ' + k + '"><canvas width="120" height="150" data-preview="' + k + '"></canvas></button>';
+      }).join('');
+    });
     d.querySelectorAll('canvas[data-preview]').forEach(function (c) {
-      var k = c.getContext('2d'); k.clearRect(0, 0, c.width, c.height);
-      k.fillStyle = '#efe7d3'; k.beginPath(); k.ellipse(80, 178, 60, 14, 0, 0, Math.PI * 2); k.fill();
-      drawChar(k, 80, 192, c.dataset.preview, 'down', 0, false, 2.1);
+      var k = c.getContext('2d'), kind = c.dataset.preview, im = spr(kind);
+      function paint() {
+        k.clearRect(0, 0, c.width, c.height);
+        k.fillStyle = '#efe7d3'; k.beginPath(); k.ellipse(60, 140, 40, 9, 0, 0, Math.PI * 2); k.fill();
+        drawSprite(k, 60, 144, kind, 'down', 0, false, 1.55);
+      }
+      if (im.ready) paint(); else im.addEventListener('load', paint, { once: true });
     });
     d.querySelectorAll('.av').forEach(function (b) { b.classList.toggle('on', b.dataset.av === avatar); });
     if (!d.open) d.showModal();
@@ -1385,7 +1376,7 @@
   function chooseAvatar(av) {
     avatar = av; store('fair_avatar', av);
     var d = $('#avatarDlg'); var first = d.dataset.first; d.close();
-    if (me && token) api('setAvatar', { token: token, avatar: av }).catch(function (e) { toast(e.message, true); });
+    if (me && token) api('setAvatar', { token: token, avatar: av }).catch(function () {});  // 存不進雲端也沒關係，這台電腦記得
     if (first) start(); else renderHud();
   }
 
