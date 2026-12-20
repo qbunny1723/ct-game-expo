@@ -23,6 +23,7 @@
   <div class="tools">
     <a class="tbtn" id="listBtn" href="../?list=1" hidden>📋<span>清單模式</span></a>
     <span class="tbtn crowd" title="路人多寡"><button id="crowdMinus" aria-label="路人減少">－</button><b id="crowdLbl">👥 路人 110</b><button id="crowdPlus" aria-label="路人增加">＋</button></span>
+    <span class="tbtn music"><button class="fx off" id="musicBtn" aria-pressed="false" title="音樂開關">🔇<span>音樂：關</span></button><select id="musicSong" aria-label="選音樂"></select><input type="range" id="musicVol" min="0" max="100" step="5" value="60" aria-label="音樂音量" title="音量 60%"></span>
     <button class="tbtn fx" id="fxBtn" aria-pressed="true" title="灑花和氣球開關">🎉<span>灑花：開</span></button>
     <button class="tbtn exit" id="exitBtn">🚪<span>離開</span></button>
   </div>
@@ -75,6 +76,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="../config.js"></script>
+<script src="music.js"></script>
 <script src="fair.js"></script>
 </body>
 </html>

@@ -220,4 +220,18 @@ dialog::backdrop { background: rgba(43,36,24,.45); }
 .tbtn.crowd button { border: 0; background: #f1e6cc; color: #3b2f1e; width: 28px; height: 28px; border-radius: 50%; font-size: 16px; font-weight: 900; line-height: 1; cursor: pointer; }
 .tbtn.crowd button:hover { background: #ffcf3f; }
 .tbtn.crowd button:disabled { opacity: .35; cursor: default; }
+.tbtn.music { padding: 4px 10px 4px 4px; gap: 6px; }
+.tbtn.music button { display: inline-flex; align-items: center; gap: 4px; border: 0; border-radius: 999px; padding: 4px 10px; background: #fff3cc; font: inherit; color: inherit; cursor: pointer; }
+.tbtn.music button.off { background: rgba(230,225,214,.95); color: #8a7a60; }
+.tbtn.music select { border: 0; border-radius: 999px; padding: 4px 6px; background: #f6efdf; font: inherit; font-size: 13px; color: inherit; cursor: pointer; }
+.tbtn.music input[type=range] { width: 80px; accent-color: #f08a24; cursor: pointer; }
+.tbtn.crowd b { white-space: nowrap; }
+@media (max-width: 700px) {
+  .tools { flex-wrap: wrap; justify-content: flex-end; }
+  .tbtn.crowd b i { display: none; }
+  .tbtn.music { padding-right: 8px; gap: 4px; }
+  .tbtn.music button { padding: 4px 6px; }
+  .tbtn.music select { font-size: 12px; padding: 3px 2px; }
+  .tbtn.music input[type=range] { width: 52px; }
+}
 .tbtn.fx.off { background: rgba(230,225,214,.95); color: #8a7a60; }

@@ -721,7 +721,7 @@
   }
   function crowdHud() {
     var x = CROWD_X[crowdI], lbl = x === 0.25 ? '¼' : x === 0.5 ? '½' : String(x);
-    $('#crowdLbl').textContent = '👥 路人 ' + NPC_N;
+    $('#crowdLbl').innerHTML = '👥<i> 路人</i> ' + NPC_N;
     $('#crowdLbl').title = lbl + ' 倍';
     $('#crowdMinus').disabled = crowdI === 0;
     $('#crowdPlus').disabled = crowdI === CROWD_X.length - 1;
@@ -1454,6 +1454,50 @@
   $('#crowdMinus').onclick = function () { setCrowd(crowdI - 1); };
   $('#crowdPlus').onclick = function () { setCrowd(crowdI + 1); };
   crowdHud();
+  // 背景音樂（music.js）：預設關；開過的話，下次在畫面上點一下就自動接著放（瀏覽器規定要先點過才能出聲）
+  function musicHud() {
+    var on = !!(window.FairMusic && FairMusic.on), b = $('#musicBtn');
+    b.classList.toggle('off', !on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.innerHTML = (on ? '🎵' : '🔇') + '<span>音樂：' + (on ? '開' : '關') + '</span>';
+  }
+  function setMusic(on) {
+    if (!window.FairMusic) return;
+    if (on) FairMusic.start(); else FairMusic.stop();
+    store('fair_music', on ? 'on' : 'off');
+    musicHud();
+  }
+  $('#musicBtn').onclick = function () { setMusic(!FairMusic.on); toast(FairMusic.on ? '🎵 校慶音樂：開' : '音樂已關閉'); };
+  // 選曲：🎄 聖誕／🎪 園遊會（這台電腦會記住）
+  if (window.FairMusic) {
+    $('#musicSong').innerHTML = FairMusic.songs.map(function (s) { return '<option value="' + s.id + '">' + s.name + '</option>'; }).join('');
+    var song0 = load('fair_music_song');
+    if (song0 && FairMusic.songs.some(function (s) { return s.id === song0; })) { FairMusic.setSong(song0); $('#musicSong').value = song0; }
+    $('#musicSong').addEventListener('change', function () {
+      FairMusic.setSong(this.value); store('fair_music_song', this.value);
+      if (!FairMusic.on) setMusic(true);
+    });
+  }
+  // 音量滑桿（0–100%，這台電腦會記住）
+  var vol0 = parseInt(load('fair_music_vol'), 10);
+  if (!isNaN(vol0)) $('#musicVol').value = vol0;
+  function applyVol() {
+    var v = +$('#musicVol').value;
+    $('#musicVol').title = '音量 ' + v + '%';
+    if (window.FairMusic) FairMusic.setVolume(v / 100);
+  }
+  applyVol();
+  $('#musicVol').addEventListener('input', function () {
+    applyVol(); store('fair_music_vol', String($('#musicVol').value));
+    if (window.FairMusic && !FairMusic.on && +$('#musicVol').value > 0) setMusic(true);  // 拉音量就順便打開
+  });
+  if (load('fair_music') === 'on') {
+    var musicResume = function (e) {
+      if (e.target.closest && e.target.closest('.tbtn.music')) return;
+      document.removeEventListener('pointerdown', musicResume, true); document.removeEventListener('keydown', musicResume, true);
+      if (!FairMusic.on) setMusic(true);
+    };
+    document.addEventListener('pointerdown', musicResume, true); document.addEventListener('keydown', musicResume, true);
+  }
   $('#fxBtn').onclick = function () { setFx(!FX.on); toast(FX.on ? '🎉 灑花和氣球：開' : '灑花和氣球已關閉'); };
   setFx(FX.on);
   $('#guestBtn').onclick = enterGuest;
@@ -1505,6 +1549,7 @@
     if (t.id === 'stayBtn') { $('#exitDlg').close(); if (me) $('#goHome').click(); return; }
     if (t.id === 'leaveBtn') {
       leaving = true; $('#exitDlg').close(); started = false;
+    if (window.FairMusic) { FairMusic.stop(); store('fair_music', ''); }
       // 離開＝登出：教室電腦共用，下一位同學才不會用到上一位的身分
       if (token) api('logout', { token: token }).catch(function () {});
       logoutLocal();
