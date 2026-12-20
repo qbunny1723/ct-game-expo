@@ -496,6 +496,61 @@
     ctx.globalAlpha = 1;
   }
 
+  /* ----- 聖誕老公公坐麋鹿雪橇從天空飛過（只在播聖誕音樂時） ----- */
+  // 開聖誕音樂 6 秒後第一次飛過，之後每 2 分鐘一次；每次約 14 秒，左右輪流
+  var SANTA = { img: new Image(), active: false, next: 0, dir: -1, t0: 0, y0: 0, trail: [], EVERY: 120000, DUR: 14000 };
+  SANTA.img.onload = function () { SANTA.img.ready = true; };
+  function drawSanta(t, dt) {
+    var xmas = window.FairMusic && FairMusic.on && FairMusic.song === 'xmas';
+    if (!xmas) { SANTA.active = false; SANTA.next = 0; }
+    else {
+      if (!SANTA.img.src) SANTA.img.src = BASE + 'img/fair/santa_sleigh.png';
+      if (!SANTA.next) SANTA.next = t + 6000;
+      if (!SANTA.active && t >= SANTA.next && SANTA.img.ready && !anyDialog()) {
+        SANTA.active = true; SANTA.t0 = t; SANTA.dir = -SANTA.dir; SANTA.y0 = Math.max(130 + Math.min(420, vw * 0.6) / 3 * 0.6, vh * (0.2 + Math.random() * 0.12));  // 對話框不要碰到上面的按鈕列
+      }
+    }
+    if (!SANTA.active && !SANTA.trail.length) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var w = Math.min(420, vw * 0.6), h = w / 3, x = 0, y = 0, d = SANTA.dir;
+    if (SANTA.active) {
+      var p = (t - SANTA.t0) / SANTA.DUR;
+      if (p >= 1) { SANTA.active = false; SANTA.next = t + SANTA.EVERY; }
+      x = d > 0 ? -w * 0.6 + (vw + w * 1.2) * p : vw + w * 0.6 - (vw + w * 1.2) * p;
+      y = SANTA.y0 + Math.sin(p * Math.PI * 2) * 22 - p * 30 + Math.sin(t / 170) * 3;
+      // 雪橇後面撒金色星星
+      for (var k = 0; k < 2; k++) SANTA.trail.push({ x: x - d * w * 0.42 + (Math.random() - 0.5) * 16, y: y + h * 0.15 + (Math.random() - 0.5) * 16,
+        vx: -d * (10 + Math.random() * 20), vy: 15 + Math.random() * 25, life: 1, s: 3 + Math.random() * 4, c: Math.random() < 0.6 ? '#ffd84a' : '#ffffff' });
+    }
+    SANTA.trail = SANTA.trail.filter(function (s) {
+      s.life -= dt / 1.4; if (s.life <= 0) return false;
+      s.x += s.vx * dt; s.y += s.vy * dt;
+      ctx.globalAlpha = Math.min(1, s.life * 1.5); ctx.fillStyle = s.c;
+      var r = s.s * (0.6 + s.life * 0.4);
+      ctx.beginPath(); ctx.moveTo(s.x, s.y - r); ctx.lineTo(s.x + r * 0.3, s.y - r * 0.3); ctx.lineTo(s.x + r, s.y); ctx.lineTo(s.x + r * 0.3, s.y + r * 0.3);
+      ctx.lineTo(s.x, s.y + r); ctx.lineTo(s.x - r * 0.3, s.y + r * 0.3); ctx.lineTo(s.x - r, s.y); ctx.lineTo(s.x - r * 0.3, s.y - r * 0.3); ctx.closePath(); ctx.fill();
+      return true;
+    });
+    ctx.globalAlpha = 1;
+    if (!SANTA.active) return;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(-0.04 * d + Math.sin(t / 400) * 0.02); if (d < 0) ctx.scale(-1, 1);
+    ctx.drawImage(SANTA.img, -w / 2, -h / 2, w, h);
+    ctx.restore();
+    var pp = (t - SANTA.t0) / SANTA.DUR;
+    if (pp > 0.3 && pp < 0.7) {   // 「聖誕快樂！」對話框，跟著雪橇（聖誕老公公那一端）
+      var bx = x - d * w * 0.28, by = y - h * 0.62, msg = '🎅 聖誕快樂！';
+      ctx.font = '900 15px "Noto Sans TC", sans-serif';
+      var tw = ctx.measureText(msg).width + 20;
+      ctx.globalAlpha = Math.min(1, (0.7 - pp) * 12, (pp - 0.3) * 12);
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(180,30,40,.5)'; ctx.lineWidth = 2;
+      rr(bx - tw / 2, by - 15, tw, 30, 15); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx - 6, by + 14); ctx.lineTo(bx, by + 23); ctx.lineTo(bx + 6, by + 14); ctx.fill();
+      text(msg, bx, by, 15, '#c0262d', 900, 'center');
+      ctx.globalAlpha = 1;
+    }
+  }
+  window.fairSantaNow = function () { SANTA.next = 1; };   // 測試用：下一格就飛
+
   function drawBuilding(b) {
     var name = b[0], code = b[1], x = b[2], y = b[3], w = b[4], h = b[5], kind = b[6], p = PAL[kind];
     if (kind === 'court') {
@@ -911,6 +966,7 @@
     updateCam();
     frame(t);
     if (started) drawFx(t, dt);
+    if (started) drawSanta(t, dt);
     miniTimer += dt;
     if (started && miniTimer > 0.15) { miniTimer = 0; drawMini(); }
     requestAnimationFrame(loop);
