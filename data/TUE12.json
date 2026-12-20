@@ -65,7 +65,7 @@
      "caption": "期中報告第 3 頁"
     }
    ],
-   "render": "https://sites.google.com/gm2.nutn.edu.tw/elfmazeadventure",
+   "render": "https://elf-maze-adventure-2.onrender.com/",
    "renderPending": "",
    "altSite": "",
    "hasWorksheet": true
@@ -374,15 +374,19 @@
   },
   {
    "id": "L",
-   "game": "資源城市經營",
-   "type": "",
-   "members": "",
-   "intro": "遊戲類型為資源經營。以「等角城市、農田、電站、議事廳」營造具前後景深度的微縮 3D 遊戲世界。",
-   "rules": "1～4 人、食物電力金錢、設施、四級策略與事件防禦；食物歸零失敗，限回合比較金錢。",
+   "game": "NEON GRID：超頻大亨",
+   "type": "策略 / 卡牌 / 資源經營",
+   "members": "柯O耀",
+   "intro": "在 15 回合的霓虹都市商戰中，你是一家財團的指揮官。建造工廠、農田和發電機，研發科技、打出卡牌擋下每回合的災難事件，在雨夜的賽博龐克城市裡和其他財團比誰能撐到最後、資產最多。",
+   "rules": "按「開始遊戲」選擇模式（單人、同機輪流或和 AI 對戰）和角色。每回合先看左上新聞電視的事件和下回合預告，打出同屬性的應對卡來防禦；用左下電腦在交易所買卡、升級科技，用右邊的全息沙盤建造或升級工廠、農田、發電機（鐵→銅→銀→金）；每回合可以啟動 1 張超頻卡，讓建築多產出資源。點右下的日曆結束回合，系統會結算產出、維持費和糧食：糧食歸零就淘汰，電力不夠工廠會跳電停工。打完 15 回合或只剩一家財團時，資產最多的人獲勝。",
    "images": [
     {
      "src": "img/TUE12/L_cover.jpg",
      "caption": "遊戲封面（AI 依遊戲內容繪製）"
+    },
+    {
+     "src": "img/TUE12/L_game.jpg",
+     "caption": "遊戲畫面"
     },
     {
      "src": "img/TUE12/L_report1.jpg",
@@ -397,10 +401,10 @@
      "caption": "期中報告第 3 頁"
     }
    ],
-   "render": "",
+   "render": "https://neon-grid-tycoon.onrender.com",
    "renderPending": "",
    "altSite": "",
-   "hasWorksheet": false
+   "hasWorksheet": true
   },
   {
    "id": "M",
