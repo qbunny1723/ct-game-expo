@@ -706,7 +706,26 @@
   }
 
   /* ================= 人潮（校慶逛園遊會的小人） ================= */
-  var NPC_N = window.innerWidth < 700 ? 60 : 110;
+  // 路人數量：一開始 110 人，右上角 －／＋ 可以調成 0、¼、½、1、2、3、4 倍
+  var NPC_BASE = 110;
+  var CROWD_X = [0, 0.25, 0.5, 1, 2, 3, 4];
+  var crowdI = CROWD_X.indexOf(parseFloat(load('fair_crowd')));
+  if (crowdI < 0) crowdI = 3;
+  var NPC_N = Math.round(NPC_BASE * CROWD_X[crowdI]);
+  function setCrowd(i) {
+    crowdI = Math.max(0, Math.min(CROWD_X.length - 1, i));
+    NPC_N = Math.round(NPC_BASE * CROWD_X[crowdI]);
+    store('fair_crowd', String(CROWD_X[crowdI]));
+    if (npcs.length > NPC_N) npcs.length = NPC_N; else if (free && stalls.length) makeNpcs(true);
+    crowdHud();
+  }
+  function crowdHud() {
+    var x = CROWD_X[crowdI], lbl = x === 0.25 ? '¼' : x === 0.5 ? '½' : String(x);
+    $('#crowdLbl').textContent = '👥 路人 ' + NPC_N;
+    $('#crowdLbl').title = lbl + ' 倍';
+    $('#crowdMinus').disabled = crowdI === 0;
+    $('#crowdPlus').disabled = crowdI === CROWD_X.length - 1;
+  }
   var npcs = [], npcPathBudget = 0;
   var NPC_SKIN = ['#f6d2b0', '#eec39a', '#e2b08a', '#f9dcc4'];
   var NPC_HAIR = ['#2e2018', '#4a2c1d', '#6b4423', '#1c1c1c', '#8a5a2b', '#3a2a22'];
@@ -723,8 +742,8 @@
     }
     return null;
   }
-  function makeNpcs() {
-    npcs = [];
+  function makeNpcs(keep) {
+    if (!keep) npcs = [];
     for (var guard = 0; npcs.length < NPC_N && guard < NPC_N * 20; guard++) {
       var s = stalls.length && Math.random() < 0.7 ? pickOf(stalls) : null;
       var p = s ? npcSpot(s.front.x, s.front.y + 40, 160) : npcSpot(CAMPUS.x + CAMPUS.w / 2, CAMPUS.y + CAMPUS.h / 2, CAMPUS.w / 2);
@@ -1432,6 +1451,9 @@
   $('#prompt').onclick = function () { if (nearStall) openStallCard(nearStall); };
   $('#whoBtn').onclick = function () { openAvatar(false); };
   $('#exitBtn').onclick = function () { openExit(false); };
+  $('#crowdMinus').onclick = function () { setCrowd(crowdI - 1); };
+  $('#crowdPlus').onclick = function () { setCrowd(crowdI + 1); };
+  crowdHud();
   $('#fxBtn').onclick = function () { setFx(!FX.on); toast(FX.on ? '🎉 灑花和氣球：開' : '灑花和氣球已關閉'); };
   setFx(FX.on);
   $('#guestBtn').onclick = enterGuest;
