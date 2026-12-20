@@ -249,6 +249,10 @@
    "rules": "用左右方向鍵（← →）移動太空船，按空白鍵發射雷射。打中一顆隕石得 10 分；被隕石撞到遊戲就結束，按 R 鍵重新開始。",
    "images": [
     {
+     "src": "img/MON34/H_cover.jpg",
+     "caption": "遊戲封面（AI 依遊戲內容繪製）"
+    },
+    {
      "src": "img/MON34/H_game.jpg",
      "caption": "遊戲畫面"
     }
