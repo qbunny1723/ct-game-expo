@@ -436,13 +436,17 @@
    "id": "N",
    "game": "Cats’ Rush!",
    "type": "",
-   "members": "",
+   "members": "吳O裴",
    "intro": "遊戲類型為貓咪骰子蒐集。以「日照貓屋、餵食區、抱枕區、玩具區」營造具前後景深度的微縮 3D 遊戲世界。",
    "rules": "2～4 人每回合三骰：1／2 吃飯、3 睡覺、4／5 搗蛋、6 棄置；三類各集三標記獲勝，可加個性卡。",
    "images": [
     {
      "src": "img/MON34/N_cover.jpg",
      "caption": "遊戲封面（AI 依遊戲內容繪製）"
+    },
+    {
+     "src": "img/MON34/N_game.jpg",
+     "caption": "遊戲畫面"
     },
     {
      "src": "img/MON34/N_report1.jpg",
@@ -457,7 +461,7 @@
      "caption": "期中報告第 3 頁"
     }
    ],
-   "render": "",
+   "render": "https://mon34-n-cat-rush.onrender.com/",
    "renderPending": "",
    "altSite": "",
    "hasWorksheet": false
