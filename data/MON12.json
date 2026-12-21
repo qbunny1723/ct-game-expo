@@ -421,9 +421,13 @@
     {
      "src": "img/MON12/M_cover.jpg",
      "caption": "遊戲封面（AI 依遊戲內容繪製）"
+    },
+    {
+     "src": "img/MON12/M_game.jpg",
+     "caption": "遊戲畫面"
     }
    ],
-   "render": "",
+   "render": "https://mon12-m-sstg.onrender.com/",
    "renderPending": "",
    "altSite": "",
    "hasWorksheet": true
