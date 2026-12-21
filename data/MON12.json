@@ -83,6 +83,10 @@
      "caption": "遊戲封面（AI 依遊戲內容繪製）"
     },
     {
+     "src": "img/MON12/C_game.jpg",
+     "caption": "遊戲畫面"
+    },
+    {
      "src": "img/MON12/C_report1.jpg",
      "caption": "期中報告第 1 頁"
     },
@@ -95,7 +99,7 @@
      "caption": "期中報告第 3 頁"
     }
    ],
-   "render": "",
+   "render": "https://mon12-c-vbhy.onrender.com/",
    "renderPending": "",
    "altSite": "",
    "hasWorksheet": true
