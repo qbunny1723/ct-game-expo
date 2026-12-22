@@ -1250,7 +1250,8 @@
     }
 
     var sc = d.querySelector('.sheet') ? d.querySelector('.sheet').scrollTop : 0;
-    if ($('#revText')) revDraft = $('#revText').value;
+    var oldRev = $('#revText');  // 只保留同一攤還沒送出的草稿，不要把上一攤的評語帶過來
+    if (oldRev && openStall && oldRev.dataset.key === openStall.key) revDraft = oldRev.value;
     d.innerHTML = '<div class="sheet stall" style="--c:' + info.c1 + ';--c2:' + info.c2 + '">' +
       '<button class="x" id="closeStall" aria-label="關閉">✕</button>' +
       '<div class="cover"><img src="' + esc(BASE + (g.images[0] ? g.images[0].src : '')) + '" alt=""></div>' +
@@ -1265,7 +1266,7 @@
     if ($('#revText')) {
       var mc = cmts.filter(function (c) { return c.mine; })[0];
       var v0 = revDraft !== null ? revDraft : (mc ? mc.text : '');
-      $('#revText').value = v0; $('#revCount').textContent = v0.length + ' / 500';
+      $('#revText').value = v0; $('#revText').dataset.key = openStall.key; $('#revCount').textContent = v0.length + ' / 500';
     }
   }
   function stallAct(action, payload, okMsg) {
@@ -1584,8 +1585,8 @@
       if (miss3.length) { toast('還沒評分：' + miss3.join('、') + '（想給 0 星就點一顆星再點一次取消）', true); return; }
       var tx3 = $('#revText').value.trim();
       if (tx3.length < 10) { toast('評語至少要寫 10 個字，現在 ' + tx3.length + ' 個字', true); return; }
-      var was = reviewedSet[openStall.key];
-      stallAct('review', { group: openStall.id, scores: sc3, text: tx3 }, was ? '評語已修改 ✔' : '評語已送出，這攤算玩過了 ✔').then(function () { draftRating = {}; revDraft = null; renderStall(); });
+      var was = reviewedSet[openStall.key], sentStall = openStall;
+      stallAct('review', { group: openStall.id, scores: sc3, text: tx3 }, was ? '評語已修改 ✔' : '評語已送出，這攤算玩過了 ✔').then(function () { if (openStall === sentStall) { draftRating = {}; revDraft = null; } renderStall(); });
       return;
     }
     if (t.id === 'saveRate') {
