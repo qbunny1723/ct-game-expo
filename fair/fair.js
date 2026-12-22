@@ -158,7 +158,7 @@
     return playedSet[s.key] && me.cls === s.cls && !isOwnStall(s) ? 'todo' : '';
   }
   function reviewable(s) { return !!(me && !isStaff() && me.cls === s.cls && !isOwnStall(s)); }
-  function logoutLocal() { token = ''; store(TOKEN_KEY, ''); store('fair_avatar', ''); me = null; st = null; }
+  function logoutLocal() { token = ''; store(TOKEN_KEY, ''); store('fair_avatar', ''); me = null; st = null; placedFor = null; }
 
   /* ================= 攤位配置 ================= */
   function layoutStalls() {
@@ -1441,10 +1441,21 @@
     $('#welcome').hidden = true;
     if (!load('fair_avatar')) openAvatar(true); else start();
   }
+  /** 進場位置：學生直接到自己的攤位前（沒分組的到自己班第一攤）；老師和訪客從正門進來 */
+  var placedFor = null;
+  function placePlayer() {
+    var who = me ? me.sid : 'guest';
+    if (placedFor === who) return;
+    placedFor = who;
+    var mineS = me && !isStaff() ? stalls.filter(isOwnStall)[0] || stalls.filter(function (s) { return s.cls === me.cls; })[0] : null;
+    path = []; pendingOpen = null; camFree = null; camReturn = false;
+    player.x = mineS ? mineS.front.x : SPAWN.x; player.y = mineS ? mineS.front.y : SPAWN.y;
+    player.dir = mineS ? 'down' : 'right';
+  }
   function start() {
+    placePlayer();
     if (!started) {
       started = true;
-      player.x = SPAWN.x; player.y = SPAWN.y; player.dir = 'right';
       ['#miniWrap', '#zoomBox'].forEach(function (s) { $(s).hidden = false; });
       showHelp();
     }
@@ -1455,7 +1466,7 @@
     var touch = matchMedia('(pointer: coarse)').matches;
     h.innerHTML = (touch ? '👆 點地面就會走過去，點攤位直接走到攤位前' : '⌨️ 方向鍵／WASD 移動，空白鍵看攤位；也可以直接點地圖') +
       (touch ? '<br>✋ 手指按住拖曳可以移動畫面看別的地方，按 🎯 回到自己' : '<br>🖱️ 按住滑鼠拖曳可以移動畫面看別的地方，按 🎯 回到自己') +
-      (me && !isStaff() ? '<br>🎪 跟著箭頭走到你的攤位區：<b>' + esc(ZINFO[me.cls].place) + '</b>' : '') + (!me ? '<br>訪客只能參觀，登入後才能試玩自己班的攤位' : '') + '<button id="helpOk">知道了</button>';
+      (me && !isStaff() ? '<br>🎪 你已經在自己班的攤位區：<b>' + esc(ZINFO[me.cls].place) + '</b>' : '') + (!me ? '<br>訪客只能參觀，登入後才能試玩自己班的攤位' : '') + '<button id="helpOk">知道了</button>';
     h.hidden = false;
     $('#helpOk').onclick = function () { h.hidden = true; };
     setTimeout(function () { h.hidden = true; }, 9000);
