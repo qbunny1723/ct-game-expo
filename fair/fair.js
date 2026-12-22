@@ -112,15 +112,36 @@
       .then(function (r) { return r.json(); })
       .then(function (j) { if (!j.ok) throw new Error(j.error || '發生錯誤'); return j; });
   }
+  /* 同時很多人送出時後端要排隊：排不到（或連線斷掉）就自動再送，不用學生重按。
+     safe＝重送也不會重複計算的動作（評語、試玩）；投票只有確定「還沒處理」才重送 */
+  function apiRetry(action, payload, safe) {
+    var n = 0;
+    function go() {
+      return api(action, payload).catch(function (e) {
+        var queued = /人數較多/.test(e.message);
+        var net = e instanceof TypeError || e instanceof SyntaxError;
+        if (n >= 5 || !(queued || (safe && net))) throw (net ? new Error('網路或伺服器忙線，請再按一次') : e);
+        n++;
+        if (action !== 'played') toast('目前很多人同時送出，正在排隊自動重送（第 ' + n + ' 次），請不要關掉網頁');
+        return new Promise(function (ok) { setTimeout(ok, 1000 + Math.random() * 3000); }).then(go);
+      });
+    }
+    return go();
+  }
+  var stSeq = 0;           // 每次送出就加一；比較早發出的狀態回應不能蓋掉新結果
+  var playedPending = {};  // 還在登記的試玩，評語要等它完成才送
+  var drafts = {};         // 送出中或送出失敗的評語和星星，關掉攤位再打開還在
   function refresh() {
     if (!me || isStaff()) return Promise.resolve();
+    var seq = stSeq;
     return api('state', { cls: me.cls, token: token }).then(function (s) {
+      if (seq !== stSeq || busy) return;
       st = s;
       if (!s.me) { logoutLocal(); return; }
       absorbMe(s.me);
       renderHud();
       if (openStall) renderStall();
-    }).catch(function (e) { toast(e.message || '無法連線', true); });
+    }).catch(function () {});  // 定時更新失敗就等下一次，不打擾學生
   }
   function absorbMe(m) {
     if (!m) return;
@@ -1122,7 +1143,10 @@
     }).catch(function () {});
   }
   function openStallCard(s) {
-    if (openStall !== s) { stallTab = 'intro'; draftRating = {}; galleryIdx = 0; revDraft = null; }
+    if (openStall !== s) { stallTab = 'intro'; draftRating = {}; galleryIdx = 0; revDraft = null;
+      var dr = drafts[s.key];
+      if (dr) { draftRating = Object.assign({}, dr.scores); revDraft = dr.text; }
+    }
     openStall = s;
     if (!hasGame(s.g) && canPlay(s)) markPlayed(s);
     loadZoneState(s.cls);
@@ -1237,7 +1261,7 @@
           }).join('') + '</div>' +
           '<label for="revText">評語（至少 10 個字；只有這組同學和老師看得到，名字中間會用 O 遮住）</label>' +
           '<textarea id="revText" rows="4" maxlength="500" placeholder="我最喜歡的地方…／我建議可以改進…"></textarea>' +
-          '<div class="formrow"><span class="note" id="revCount">0 / 500</span><button class="btn sm primary" id="saveRev" ' + (busy || missing.length ? 'disabled' : '') + '>' + (myC ? '修改評語' : '送出評語') + '</button></div></div>';
+          '<div class="formrow"><span class="note" id="revCount">0 / 500</span><button class="btn sm primary" id="saveRev" ' + (busy || missing.length ? 'disabled' : '') + '>' + (busy ? '送出中，請稍等…' : myC ? '修改評語' : '送出評語') + '</button></div></div>';
       }
     } else {
       body += '<div class="box-top"><div class="ballot"><span>🗳️ 投票箱</span><b>' + gs.votes + '</b><small>票・' + gs.voters + ' 人投</small></div>' +
@@ -1269,30 +1293,40 @@
       $('#revText').value = v0; $('#revText').dataset.key = openStall.key; $('#revCount').textContent = v0.length + ' / 500';
     }
   }
+  /** 成功回傳 true、失敗回傳 false（失敗時學生寫的內容要留著） */
   function stallAct(action, payload, okMsg) {
-    if (busy) return Promise.resolve();
-    busy = true; renderStall();
-    return api(action, Object.assign({ token: token, cls: me.cls }, payload)).then(function (r) {
-      st = r; busy = false; absorbMe(r.me); renderStall(); renderHud();
+    if (busy) { toast('上一個還在送出，請等幾秒再按', true); return Promise.resolve(false); }
+    var key = me.cls + '-' + payload.group;
+    busy = true; stSeq++; renderStall();
+    return (playedPending[key] || Promise.resolve()).then(function () {
+      return apiRetry(action, Object.assign({ token: token, cls: me.cls }, payload), action === 'review' || action === 'rate');
+    }).then(function (r) {
+      stSeq++; st = r; busy = false; absorbMe(r.me);
+      if (action === 'review') delete drafts[key];
+      renderStall(); renderHud();
       if (okMsg) toast(okMsg);
+      return true;
     }).catch(function (e) {
       busy = false;
       if (/過期/.test(e.message)) { logoutLocal(); showWelcome(); }
-      renderStall(); toast(e.message, true);
+      renderStall();
+      toast(action === 'review' ? payload.group + ' 組的評語還沒送出：' + e.message + '（內容有留著）' : e.message, true);
+      return false;
     });
   }
   function markPlayed(s) {
     if (playedSet[s.key]) return;
     playedSet[s.key] = true;
-    if (me && token) api('played', { token: token, zone: s.cls, group: s.id }).then(function (r) { absorbMe(r.me); renderHud(); if (openStall) renderStall(); }).catch(function (e) { delete playedSet[s.key]; toast(e.message, true); renderHud(); if (openStall) renderStall(); });
+    var seq = stSeq;
+    if (me && token) playedPending[s.key] = apiRetry('played', { token: token, zone: s.cls, group: s.id }, true).then(function (r) { delete playedPending[s.key]; if (seq !== stSeq && r.me) delete r.me.reviewed; absorbMe(r.me); renderHud(); if (openStall) renderStall(); }).catch(function (e) { delete playedPending[s.key]; delete playedSet[s.key]; toast(e.message, true); renderHud(); if (openStall) renderStall(); });
     else store('fair_played', Object.keys(playedSet).join(','));
     renderHud();
   }
   function doVote(delta) {
     var s = openStall; if (!s || busy) return;
-    busy = true; renderStall();
-    api('vote', { token: token, cls: me.cls, group: s.id, delta: delta }).then(function (r) {
-      st = r; busy = false; absorbMe(r.me); renderStall(); renderHud();
+    busy = true; stSeq++; renderStall();
+    apiRetry('vote', { token: token, cls: me.cls, group: s.id, delta: delta }, false).then(function (r) {
+      stSeq++; st = r; busy = false; absorbMe(r.me); renderStall(); renderHud();
       toast(delta > 0 ? '已投給 ' + s.id + ' 組「' + s.g.game + '」❤' : '已收回一票');
     }).catch(function (e) {
       busy = false;
@@ -1586,20 +1620,21 @@
       var tx3 = $('#revText').value.trim();
       if (tx3.length < 10) { toast('評語至少要寫 10 個字，現在 ' + tx3.length + ' 個字', true); return; }
       var was = reviewedSet[openStall.key], sentStall = openStall;
-      stallAct('review', { group: openStall.id, scores: sc3, text: tx3 }, was ? '評語已修改 ✔' : '評語已送出，這攤算玩過了 ✔').then(function () { if (openStall === sentStall) { draftRating = {}; revDraft = null; } renderStall(); });
+      if (!busy) drafts[sentStall.key] = { scores: sc3, text: tx3 };
+      stallAct('review', { group: openStall.id, scores: sc3, text: tx3 }, was ? '評語已修改 ✔' : '評語已送出，這攤算玩過了 ✔').then(function (ok) { if (ok && openStall === sentStall) { draftRating = {}; revDraft = null; } renderStall(); });
       return;
     }
     if (t.id === 'saveRate') {
       var mr2 = st && st.me && st.me.myRatings[openStall.id], scores = {};
       RATING_KEYS.forEach(function (kk, i) { scores[kk] = draftRating[kk] || (mr2 ? mr2[i] : 0); });
       if (RATING_KEYS.some(function (kk) { return !scores[kk]; })) { toast('四項都要選星星喔', true); return; }
-      stallAct('rate', { group: openStall.id, scores: scores }, '評分已儲存 ★').then(function () { draftRating = {}; renderStall(); });
+      stallAct('rate', { group: openStall.id, scores: scores }, '評分已儲存 ★').then(function (ok) { if (ok) draftRating = {}; renderStall(); });
       return;
     }
     if (t.id === 'sendCmt') {
       var txt = $('#cmtText').value.trim();
       if (txt.length < 10) { toast('評語至少要寫 10 個字，現在 ' + txt.length + ' 個字', true); return; }
-      stallAct('comment', { group: openStall.id, text: txt }, '留言已送出').then(function () { if ($('#cmtText')) $('#cmtText').value = ''; renderStall(); });
+      stallAct('comment', { group: openStall.id, text: txt }, '留言已送出').then(function (ok) { if (ok && $('#cmtText')) $('#cmtText').value = ''; renderStall(); });
       return;
     }
     if (t.dataset.delcmt) { if (confirm('確定刪除這則留言？')) stallAct('deleteComment', { id: t.dataset.delcmt }, '留言已刪除'); return; }
@@ -1618,7 +1653,7 @@
   ['#stallDlg', '#exitDlg'].forEach(function (s) {
     var d = $(s);
     d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
-    d.addEventListener('close', function () { if (s === '#stallDlg') openStall = null; renderPrompt(); });
+    d.addEventListener('close', function () { if (s === '#stallDlg' && !d.open) openStall = null; renderPrompt(); });
   });
   $('#avatarDlg').addEventListener('cancel', function (e) { if ($('#avatarDlg').dataset.first) e.preventDefault(); });
 
@@ -1628,7 +1663,7 @@
   });
   document.addEventListener('input', function (e) { if (e.target.id === 'revText') { revDraft = e.target.value; $('#revCount').textContent = e.target.value.length + ' / 500'; } });
   window.addEventListener('resize', resize);
-  setInterval(function () { if (me && document.visibilityState === 'visible' && !busy) refresh(); }, 20000);
+  setInterval(function () { if (me && document.visibilityState === 'visible' && !busy) refresh(); }, 60000);  // 每 20 秒太常，全班同時用會讓後端塞車
   document.addEventListener('visibilitychange', function () { if (me && document.visibilityState === 'visible') refresh(); });
 
   /* ================= 啟動 ================= */
