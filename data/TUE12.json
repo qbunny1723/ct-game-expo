@@ -219,6 +219,10 @@
      "caption": "遊戲封面（AI 依遊戲內容繪製）"
     },
     {
+     "src": "img/TUE12/G_game.jpg",
+     "caption": "遊戲畫面"
+    },
+    {
      "src": "img/TUE12/G_report1.jpg",
      "caption": "期中報告第 1 頁"
     },
@@ -231,7 +235,7 @@
      "caption": "期中報告第 3 頁"
     }
    ],
-   "render": "",
+   "render": "https://tue12-g-selen.onrender.com/",
    "renderPending": "",
    "altSite": "",
    "hasWorksheet": true
