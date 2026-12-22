@@ -1235,7 +1235,7 @@
             var lab = cur[i] === null ? '<em class="unset">未評</em>' : '<em>' + cur[i] + ' 星</em>';
             return '<div class="rate-row' + (cur[i] === null ? ' need' : '') + '"><span>' + t + ' ' + lab + '</span><span class="stars">' + stars + '</span></div>';
           }).join('') + '</div>' +
-          '<label for="revText">評語（至少 5 個字；只有這組同學和老師看得到，名字中間會用 O 遮住）</label>' +
+          '<label for="revText">評語（至少 10 個字；只有這組同學和老師看得到，名字中間會用 O 遮住）</label>' +
           '<textarea id="revText" rows="4" maxlength="500" placeholder="我最喜歡的地方…／我建議可以改進…"></textarea>' +
           '<div class="formrow"><span class="note" id="revCount">0 / 500</span><button class="btn sm primary" id="saveRev" ' + (busy || missing.length ? 'disabled' : '') + '>' + (myC ? '修改評語' : '送出評語') + '</button></div></div>';
       }
@@ -1583,7 +1583,7 @@
       var miss3 = RATING_LABELS.filter(function (lb, i) { return c3[i] === null; });
       if (miss3.length) { toast('還沒評分：' + miss3.join('、') + '（想給 0 星就點一顆星再點一次取消）', true); return; }
       var tx3 = $('#revText').value.trim();
-      if (tx3.length < 5) { toast('評語至少要寫 5 個字', true); return; }
+      if (tx3.length < 10) { toast('評語至少要寫 10 個字，現在 ' + tx3.length + ' 個字', true); return; }
       var was = reviewedSet[openStall.key];
       stallAct('review', { group: openStall.id, scores: sc3, text: tx3 }, was ? '評語已修改 ✔' : '評語已送出，這攤算玩過了 ✔').then(function () { draftRating = {}; revDraft = null; renderStall(); });
       return;
@@ -1597,7 +1597,7 @@
     }
     if (t.id === 'sendCmt') {
       var txt = $('#cmtText').value.trim();
-      if (!txt) { toast('請先輸入留言', true); return; }
+      if (txt.length < 10) { toast('評語至少要寫 10 個字，現在 ' + txt.length + ' 個字', true); return; }
       stallAct('comment', { group: openStall.id, text: txt }, '留言已送出').then(function () { if ($('#cmtText')) $('#cmtText').value = ''; renderStall(); });
       return;
     }

@@ -287,7 +287,7 @@
       if (!g.hasWorksheet) body += '<p class="note">本組尚未填寫線上學習單，介紹取自期中報告整理。</p>';
     } else {
       if (canAct()) {
-        body += '<div class="panel"><div class="field"><label for="cmtText">寫下你的意見（會顯示你的姓名，中間的字以 O 遮住）</label>' +
+        body += '<div class="panel"><div class="field"><label for="cmtText">寫下你的意見（至少 10 個字；會顯示你的姓名，中間的字以 O 遮住）</label>' +
           '<textarea id="cmtText" rows="3" maxlength="500" placeholder="我最喜歡的地方…／我建議可以改進…"></textarea></div>' +
           '<div class="formrow"><span class="note" id="cmtCount">0 / 500</span><button class="btn sm primary" id="sendCmt">送出留言</button></div></div>';
       } else if (!m) {
@@ -361,7 +361,7 @@
     }
     if (t.id === 'sendCmt') {
       var txt = $('#cmtText').value.trim();
-      if (!txt) { toast('請先輸入留言', true); return; }
+      if (txt.length < 10) { toast('評語至少要寫 10 個字，現在 ' + txt.length + ' 個字', true); return; }
       act('comment', { group: openId, text: txt }, '留言已送出').then(function () { if ($('#cmtText') && st) $('#cmtText').value = ''; renderDetail(); });
       return;
     }
