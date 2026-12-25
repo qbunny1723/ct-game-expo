@@ -88,6 +88,8 @@
           '<td class="num">' + (g.rc ? g.avg.toFixed(2) : '–') + '</td><td class="num">' + g.rc + '</td><td class="num">' + g.comments + '</td></tr>';
       }).join('') + '</tbody></table></div>';
 
+    html += reviewerHtml();
+
     html += '<h2>學生參與（' + voted + ' 人已投票，' + (A.students.length - voted) + ' 人未投）</h2><div class="tblwrap"><table><thead><tr><th>學號</th><th>姓名</th><th>組別</th><th class="num">已用票</th><th>投給</th><th class="num">評分組數</th><th class="num">留言</th><th>綁定的其他 Google 帳號</th><th></th></tr></thead><tbody>' +
       S.students.sort(function (a, b) { return a.used - b.used || a.sid.localeCompare(b.sid); }).map(function (s) {
         return '<tr><td>' + esc(s.sid) + '</td><td>' + esc(s.name) + '</td><td>' + esc(s.group) + '</td><td class="num">' + (s.used ? s.used : '<span class="muted">0</span>') + ' / ' + st.votes + '</td><td>' + esc(s.detail) + '</td><td class="num">' + s.rated + '</td><td class="num">' + s.cmts + '</td><td>' + esc(s.google || '') + '</td><td>' +
@@ -118,9 +120,40 @@
         return [s.sid, s.name, s.group, s.used, s.detail, s.rated, s.cmts, s.google || ''];
       })));
     };
+    if ($('#expR')) $('#expR').onclick = function () {
+      download(cls + '_課外審查.csv', [['時間', '審查員', 'Google帳號', '組別', '遊戲', '票數'].concat(LABELS).concat(['評語'])].concat(A.reviews.map(function (r) {
+        return [fmt(r.at), r.name, r.email, r.group, gameOf(r.group), r.n].concat(r.scores).concat([r.text]);
+      })));
+    };
     $('#expC').onclick = function () {
       download(cls + '_留言.csv', [['時間', '組別', '學號', '姓名', '內容', '狀態']].concat(A.comments.map(function (c) { return [fmt(c.at), c.group, c.sid, c.name, c.text, c.status]; })));
     };
+  }
+  function gameOf(id) { var g = (data.groups || []).filter(function (x) { return x.id === id; })[0]; return g ? g.game : ''; }
+  /** 課外審查員的結果：和學生的票數分開算，只有這裡和試算表看得到 */
+  function reviewerHtml() {
+    if (!A.reviews) return '';   // 後台程式還沒更新
+    var h = '<h2>課外審查員（只有老師看得到，沒有算進上面的票數）</h2>';
+    if (!A.reviewers.length && !A.reviews.length) return h + '<p class="muted">還沒有審查員。請在試算表的「審查員」工作表填入 Google 帳號和名稱。</p>';
+    h += '<p>' + A.reviewers.map(function (v) {
+      var mine = A.reviews.filter(function (r) { return r.email === v.email; });
+      return esc(v.name) + '：審了 ' + mine.length + ' 組、投了 ' + mine.reduce(function (a, r) { return a + r.n; }, 0) + ' 票';
+    }).join('<br>') + '</p><div class="formrow" style="justify-content:flex-start"><button class="btn sm" id="expR">匯出課外審查 CSV</button></div>';
+    var by = {};
+    A.reviews.forEach(function (r) { (by[r.group] = by[r.group] || []).push(r); });
+    var list = Object.keys(by).map(function (id) {
+      var n = 0, sum = 0;
+      by[id].forEach(function (r) { n += r.n; r.scores.forEach(function (x) { sum += x; }); });
+      return { id: id, n: n, avg: sum / by[id].length / 4, rows: by[id] };
+    }).sort(function (a, b) { return b.n - a.n || b.avg - a.avg || a.id.localeCompare(b.id); });
+    return h + '<div class="tblwrap"><table><thead><tr><th>組</th><th>遊戲</th><th class="num">合計票數</th><th class="num">平均</th><th>審查員</th><th class="num">票</th>' +
+      LABELS.map(function (l) { return '<th class="num">' + l + '</th>'; }).join('') + '<th>評語</th></tr></thead><tbody>' +
+      (list.length ? list.map(function (g) {
+        return g.rows.map(function (r, i) {
+          return '<tr>' + (i ? '' : '<td rowspan="' + g.rows.length + '">' + esc(g.id) + '</td><td rowspan="' + g.rows.length + '">' + esc(gameOf(g.id)) + '</td><td class="num" rowspan="' + g.rows.length + '"><b>' + g.n + '</b></td><td class="num" rowspan="' + g.rows.length + '">' + g.avg.toFixed(2) + '</td>') +
+            '<td>' + esc(r.name) + '</td><td class="num">' + r.n + '</td>' + r.scores.map(function (x) { return '<td class="num">' + x + '</td>'; }).join('') + '<td>' + esc(r.text) + '</td></tr>';
+        }).join('');
+      }).join('') : '<tr><td colspan="11" class="muted">審查員還沒有送出評語</td></tr>') + '</tbody></table></div>';
   }
   function kpi(v, l) { return '<div class="kpi"><b>' + v + '</b><span>' + l + '</span></div>'; }
   function download(name, rows) {

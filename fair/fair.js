@@ -132,10 +132,10 @@
   var playedPending = {};  // 還在登記的試玩，評語要等它完成才送
   var drafts = {};         // 送出中或送出失敗的評語和星星，關掉攤位再打開還在
   function refresh() {
-    if (!me || isStaff()) return Promise.resolve();
-    var seq = stSeq;
-    return api('state', { cls: me.cls, token: token }).then(function (s) {
-      if (seq !== stSeq || busy) return;
+    if (!me || isStaff() || !me.cls) return Promise.resolve();
+    var seq = stSeq, cls = me.cls;
+    return api('state', { cls: cls, token: token }).then(function (s) {
+      if (seq !== stSeq || busy || !me || me.cls !== cls) return;
       st = s;
       if (!s.me) { logoutLocal(); return; }
       absorbMe(s.me);
@@ -145,7 +145,7 @@
   }
   function absorbMe(m) {
     if (!m) return;
-    me = Object.assign(me || {}, { sid: m.sid, name: m.name, cls: m.cls, group: m.group, role: m.role || 'student' });
+    me = Object.assign(me || {}, { sid: m.sid, name: m.name, cls: m.role === 'review' ? (me && me.cls) || '' : m.cls, group: m.group, role: m.role || 'student' });
     // 後端存的是新角色（b01–g10）才用；舊的 boy／girl 不算，會請同學重選
     if (AV_ALL.indexOf(m.avatar) >= 0) { avatar = m.avatar; store('fair_avatar', avatar); }
     (m.played || []).forEach(function (k) { playedSet[k] = true; });
@@ -155,10 +155,19 @@
   function statusOf(s) {
     if (!me || isStaff()) return playedSet[s.key] ? 'done' : '';
     if (reviewedSet[s.key]) return 'done';
-    return playedSet[s.key] && me.cls === s.cls && !isOwnStall(s) ? 'todo' : '';
+    return playedSet[s.key] && (isReviewer() || me.cls === s.cls) && !isOwnStall(s) ? 'todo' : '';
+  }
+  /** 課外審查員：四個班都能評；走到哪一區（或打開哪一攤），就換成那個班的票數 */
+  function isReviewer() { return !!(me && me.role === 'review'); }
+  var revStates = {};
+  function setReviewCls(c) {
+    if (!isReviewer() || !c || me.cls === c) return;
+    if (st) revStates[st.cls] = st;
+    me.cls = c; st = revStates[c] || null;
+    refresh(); renderHud();
   }
   function reviewable(s) { return !!(me && !isStaff() && me.cls === s.cls && !isOwnStall(s)); }
-  function logoutLocal() { token = ''; store(TOKEN_KEY, ''); store('fair_avatar', ''); me = null; st = null; placedFor = null; }
+  function logoutLocal() { token = ''; store(TOKEN_KEY, ''); store('fair_avatar', ''); me = null; st = null; revStates = {}; placedFor = null; }
 
   /* ================= 攤位配置 ================= */
   function layoutStalls() {
@@ -419,7 +428,7 @@
     ctx.fillStyle = 'rgba(0,0,0,.18)'; rr(x - w / 2 + 3, y - 18 + 4, w, 38, 10); ctx.fill();
     ctx.fillStyle = info.c1; rr(x - w / 2, y - 18, w, 38, 10); ctx.fill();
     text(label, x, y + 1, 20, '#fff', 900);
-    if (me && me.cls === c) text('★ 你的班級', x, y - 34, 16, info.c1, 900, 'center', '#fff');
+    if (me && !isReviewer() && me.cls === c) text('★ 你的班級', x, y - 34, 16, info.c1, 900, 'center', '#fff');
   }
   function drawGate(t) {
     var x = 130, y = GATE.y;
@@ -770,7 +779,7 @@
   }
 
   function drawGuide(t) {
-    if (!me || isStaff()) return;
+    if (!me || isStaff() || isReviewer()) return;
     var z = ZONES[me.cls];
     if (inRect(player.x, player.y, z)) return;
     var zx = z.x + z.w / 2, zy = z.y + z.h / 2, a = Math.atan2(zy - player.y, zx - player.x);
@@ -968,7 +977,7 @@
       BUILDINGS.forEach(function (b) { mctx.fillStyle = PAL[b[6]][0]; mctx.fillRect(b[2], b[3], b[4], b[5]); });
     }
     CLASSES.forEach(function (c) {
-      var z = ZONES[c]; mctx.fillStyle = ZINFO[c].c1; mctx.globalAlpha = me && me.cls === c ? 0.85 : 0.5;
+      var z = ZONES[c]; mctx.fillStyle = ZINFO[c].c1; mctx.globalAlpha = me && !isReviewer() && me.cls === c ? 0.85 : 0.5;
       mctx.fillRect(z.x, z.y, z.w, z.h); mctx.globalAlpha = 1;
       mctx.font = '900 70px sans-serif'; mctx.fillStyle = '#fff'; mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
       mctx.fillText(c, z.x + z.w / 2, z.y + z.h / 2);
@@ -1060,14 +1069,16 @@
   function onZone(z) {
     var el = $('#zoneNow');
     if (!z) { el.textContent = ''; el.style.background = ''; return; }
+    if (!openStall) setReviewCls(z);
     var info = ZINFO[z], mine = me && me.cls === z;
     el.textContent = z + '｜' + info.place;
     el.style.background = info.c1;
     var b = $('#banner');
     var sub = isStaff() ? '全區試玩帳號：這區的攤位都可以試玩'
+      : isReviewer() ? '課外審查員：試玩、寫評語後就能投票，每班各有自己的票'
       : mine ? (st && !st.settings.isOpen ? '你的班級・投票已關閉，可以逛逛' : '你的班級！試玩後就能投票')
       : '此區為開放參觀：可以看介紹，不能試玩和投票';
-    if (isStaff()) mine = true;
+    if (isStaff() || isReviewer()) mine = true;
     b.innerHTML = '<b>' + esc(z + ' 攤位區・' + info.theme) + '</b><span>' + esc(sub) + '</span>';
     b.style.setProperty('--c', info.c1);
     b.className = 'banner show' + (mine ? '' : ' open');
@@ -1100,6 +1111,11 @@
       for (var i = 0; i < total; i++) pips += '<i class="' + (i < left ? 'on' : '') + '"></i>';
       $('#votesPill').innerHTML = (st && !st.settings.isOpen ? '投票已關閉' : '剩 ' + left + ' 票') + '<span class="pips">' + pips + '</span>';
       $('#votesPill').hidden = false;
+      if (isReviewer()) {
+        $('#whoCls').textContent = '課外審查員' + (me.cls ? '・' + me.cls : '');
+        $('#playedPill').textContent = '已審 ' + Object.keys(reviewedSet).length + '/' + stalls.length + ' 攤';
+        $('#votesPill').hidden = !me.cls || !st;
+      }
     } else {
       $('#whoName').textContent = '訪客';
       $('#whoCls').textContent = '只能逛，不能投票';
@@ -1108,7 +1124,7 @@
       $('#playedPill').textContent = '已逛 ' + all + ' 攤';
       $('#votesPill').hidden = true;
     }
-    $('#goHome').hidden = !me || isStaff();
+    $('#goHome').hidden = !me || isStaff() || isReviewer();
   }
   function drawFace() {
     var c = $('#faceCv').getContext('2d');
@@ -1131,7 +1147,7 @@
   }
   var stallTab = 'intro', draftRating = {}, galleryIdx = 0, zoneStates = {}, revDraft = null;
   function isStaff() { return !!(me && me.role === 'all'); }
-  function canPlay(s) { return !!(me && (isStaff() || me.cls === s.cls)); }
+  function canPlay(s) { return !!(me && (isStaff() || isReviewer() || me.cls === s.cls)); }
   function stateOf(cls) { return me && me.cls === cls && st ? st : (zoneStates[cls] && zoneStates[cls].s); }
   function loadZoneState(cls) {
     if (me && me.cls === cls) return;
@@ -1148,6 +1164,7 @@
       if (dr) { draftRating = Object.assign({}, dr.scores); revDraft = dr.text; }
     }
     openStall = s;
+    setReviewCls(s.cls);
     if (!hasGame(s.g) && canPlay(s)) markPlayed(s);
     loadZoneState(s.cls);
     renderStall();
@@ -1238,7 +1255,7 @@
       body += g.intro ? '<h4>遊戲背景</h4><div class="prose clamp" id="introText">' + esc(g.intro) + '</div><button class="more-btn" data-more="introText">展開全文</button>' : '';
       body += g.rules ? '<h4>遊戲規則</h4><div class="prose clamp" id="rulesText">' + esc(g.rules) + '</div><button class="more-btn" data-more="rulesText">展開全文</button>' : '';
       if (!g.intro && !g.rules) body += '<p class="note">本組還沒有介紹。</p>';
-      if (!ownView) body += '<p class="note privacy">🙈 別組的評分和評語不公開，只有該組同學和老師看得到。</p>';
+      if (!ownView) body += '<p class="note privacy">🙈 ' + (isReviewer() ? '你的評分、評語和投票只有老師看得到，學生看不到。' : '別組的評分和評語不公開，只有該組同學和老師看得到。') + '</p>';
     } else if (stallTab === 'review') {
       var myR = st && st.me && st.me.myRatings[s.id];
       var myC = cmts.filter(function (c) { return c.mine; })[0];
@@ -1259,7 +1276,7 @@
             var lab = cur[i] === null ? '<em class="unset">未評</em>' : '<em>' + cur[i] + ' 星</em>';
             return '<div class="rate-row' + (cur[i] === null ? ' need' : '') + '"><span>' + t + ' ' + lab + '</span><span class="stars">' + stars + '</span></div>';
           }).join('') + '</div>' +
-          '<label for="revText">評語（至少 10 個字；只有這組同學和老師看得到，名字中間會用 O 遮住）</label>' +
+          '<label for="revText">評語（至少 10 個字；' + (isReviewer() ? '只有老師看得到，學生看不到' : '只有這組同學和老師看得到，名字中間會用 O 遮住') + '）</label>' +
           '<textarea id="revText" rows="4" maxlength="500" placeholder="我最喜歡的地方…／我建議可以改進…"></textarea>' +
           '<div class="formrow"><span class="note" id="revCount">0 / 500</span><button class="btn sm primary" id="saveRev" ' + (busy || missing.length ? 'disabled' : '') + '>' + (busy ? '送出中，請稍等…' : myC ? '修改評語' : '送出評語') + '</button></div></div>';
       }
@@ -1296,12 +1313,12 @@
   /** 成功回傳 true、失敗回傳 false（失敗時學生寫的內容要留著） */
   function stallAct(action, payload, okMsg) {
     if (busy) { toast('上一個還在送出，請等幾秒再按', true); return Promise.resolve(false); }
-    var key = me.cls + '-' + payload.group;
+    var cls = me.cls, key = cls + '-' + payload.group;
     busy = true; stSeq++; renderStall();
     return (playedPending[key] || Promise.resolve()).then(function () {
-      return apiRetry(action, Object.assign({ token: token, cls: me.cls }, payload), action === 'review' || action === 'rate');
+      return apiRetry(action, Object.assign({ token: token, cls: cls }, payload), action === 'review' || action === 'rate');
     }).then(function (r) {
-      stSeq++; st = r; busy = false; absorbMe(r.me);
+      stSeq++; busy = false; gotState(r);
       if (action === 'review') delete drafts[key];
       renderStall(); renderHud();
       if (okMsg) toast(okMsg);
@@ -1313,6 +1330,11 @@
       toast(action === 'review' ? payload.group + ' 組的評語還沒送出：' + e.message + '（內容有留著）' : e.message, true);
       return false;
     });
+  }
+  /** 送出後拿到的新狀態；審查員如果已經走到別班的區，就先收著，改抓目前這班的 */
+  function gotState(r) {
+    absorbMe(r.me);
+    if (r.cls === me.cls) st = r; else { revStates[r.cls] = r; refresh(); }
   }
   function markPlayed(s) {
     if (playedSet[s.key]) return;
@@ -1326,7 +1348,7 @@
     var s = openStall; if (!s || busy) return;
     busy = true; stSeq++; renderStall();
     apiRetry('vote', { token: token, cls: me.cls, group: s.id, delta: delta }, false).then(function (r) {
-      stSeq++; st = r; busy = false; absorbMe(r.me); renderStall(); renderHud();
+      stSeq++; busy = false; gotState(r); renderStall(); renderHud();
       toast(delta > 0 ? '已投給 ' + s.id + ' 組「' + s.g.game + '」❤' : '已收回一票');
     }).catch(function (e) {
       busy = false;
@@ -1430,7 +1452,7 @@
     playedSet = {};
     absorbMe(m);
     $('#welcome').hidden = true;
-    toast(me.role === 'all' ? '嗨，' + m.name + '！全區攤位都可以試玩' : '嗨，' + m.name + '！你的攤位區在 ' + ZINFO[m.cls].place);
+    toast(me.role === 'all' ? '嗨，' + m.name + '！全區攤位都可以試玩' : me.role === 'review' ? '嗨，' + m.name + '！四個班的攤位都可以審查' : '嗨，' + m.name + '！你的攤位區在 ' + ZINFO[m.cls].place);
     if (AV_ALL.indexOf(m.avatar) < 0 && !load('fair_avatar')) openAvatar(true); else start();
     refresh();
   }
@@ -1447,7 +1469,7 @@
     var who = me ? me.sid : 'guest';
     if (placedFor === who) return;
     placedFor = who;
-    var mineS = me && !isStaff() ? stalls.filter(isOwnStall)[0] || stalls.filter(function (s) { return s.cls === me.cls; })[0] : null;
+    var mineS = me && !isStaff() && !isReviewer() ? stalls.filter(isOwnStall)[0] || stalls.filter(function (s) { return s.cls === me.cls; })[0] : null;
     path = []; pendingOpen = null; camFree = null; camReturn = false;
     player.x = mineS ? mineS.front.x : SPAWN.x; player.y = mineS ? mineS.front.y : SPAWN.y;
     player.dir = mineS ? 'down' : 'right';
@@ -1466,7 +1488,7 @@
     var touch = matchMedia('(pointer: coarse)').matches;
     h.innerHTML = (touch ? '👆 點地面就會走過去，點攤位直接走到攤位前' : '⌨️ 方向鍵／WASD 移動，空白鍵看攤位；也可以直接點地圖') +
       (touch ? '<br>✋ 手指按住拖曳可以移動畫面看別的地方，按 🎯 回到自己' : '<br>🖱️ 按住滑鼠拖曳可以移動畫面看別的地方，按 🎯 回到自己') +
-      (me && !isStaff() ? '<br>🎪 你已經在自己班的攤位區：<b>' + esc(ZINFO[me.cls].place) + '</b>' : '') + (!me ? '<br>訪客只能參觀，登入後才能試玩自己班的攤位' : '') + '<button id="helpOk">知道了</button>';
+      (isReviewer() ? '<br>📝 四個班的攤位都能試玩、寫評語和投票，結果只有老師看得到' : '') + (me && !isStaff() && !isReviewer() ? '<br>🎪 你已經在自己班的攤位區：<b>' + esc(ZINFO[me.cls].place) + '</b>' : '') + (!me ? '<br>訪客只能參觀，登入後才能試玩自己班的攤位' : '') + '<button id="helpOk">知道了</button>';
     h.hidden = false;
     $('#helpOk').onclick = function () { h.hidden = true; };
     setTimeout(function () { h.hidden = true; }, 9000);
@@ -1542,7 +1564,7 @@
     walkTo((e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H);
   });
   $('#goHome').onclick = function () {
-    if (!me || isStaff()) return;
+    if (!me || isStaff() || isReviewer()) return;
     var z = ZONES[me.cls];
     var tgt = { MON12: [z.x + z.w / 2, z.y + 200], MON34: [z.x + 40, z.y + z.h - 20], TUE12: [z.x + z.w / 2, z.y + 140], TUE34: [z.x + z.w / 2, z.y + 140] }[me.cls];
     walkTo(tgt[0], tgt[1]);
